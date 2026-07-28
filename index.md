@@ -1,3 +1,8 @@
+---
+title: Hunt Health
+layout: default
+---
+
 # Hunt Health
 
 <link rel="stylesheet" href="assets/walkthrough.css">
