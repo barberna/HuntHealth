@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">Engineering overview</a> |
+  <a href="engineering.html">Engineering overview</a> |
   <a href="https://youtu.be/2bKjatSm8b8">Watch the demo</a> |
   <a href="https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing">View the presentation</a>
 </p>
@@ -253,7 +253,7 @@ The app combines user-facing Compose screens with local data persistence and bac
 
 ![Hunt Health stand-health model](assets/diagrams/stand-health-model.svg)
 
-For deeper engineering notes, architecture, data-model design, and public-repository boundaries, visit the [README](README.md).
+For deeper engineering notes, architecture, data-model design, and public-repository boundaries, visit the [Engineering Overview](engineering.html).
 
 ## Future Direction
 
@@ -278,4 +278,4 @@ The next iteration will build on the same offline-first and privacy-conscious fo
 
 - [Watch the Hunt Health demo](https://youtu.be/2bKjatSm8b8)
 - [View the project presentation](https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing)
-- [Read the engineering overview](README.md)
+- [Read the engineering overview](engineering.html)
