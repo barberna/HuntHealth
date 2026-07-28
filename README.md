@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="index.md">App showcase</a> |
+  <a href="https://barberna.github.io/HuntHealth/">App showcase</a> |
   <a href="https://youtu.be/2bKjatSm8b8">Demo video</a> |
   <a href="https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing">Presentation slides</a>
 </p>

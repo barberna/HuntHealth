@@ -1,7 +1,4 @@
----
-title: Hunt Health
-layout: default
----
+
 
 # Hunt Health
 
