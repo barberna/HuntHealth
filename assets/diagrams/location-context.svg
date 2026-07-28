@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="520" viewBox="0 0 1400 520" role="img" aria-labelledby="title desc">
+  <title id="title">Hunt Health location context experience</title>
+  <desc id="desc">A flow that shows the app adapting its map behavior based on available location permission and saved stand data.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#456047"/></marker>
+    <style>.title{font:700 29px Arial,sans-serif;fill:#203828}.sub{font:400 16px Arial,sans-serif;fill:#526455}.label{font:700 18px Arial,sans-serif;fill:#203828}.body{font:400 15px Arial,sans-serif;fill:#34443a}.line{stroke:#456047;stroke-width:3;fill:none;marker-end:url(#arrow)}.yes{font:700 15px Arial,sans-serif;fill:#2A7B32}.no{font:700 15px Arial,sans-serif;fill:#AB3535}</style>
+  </defs>
+  <rect width="1400" height="520" fill="#F7F7F0"/>
+  <rect x="35" y="28" width="1330" height="462" rx="18" fill="#FFF" stroke="#D8E0D1" stroke-width="2"/>
+  <text x="76" y="84" class="title">Map And Location Context</text>
+  <text x="76" y="114" class="sub">The map stays useful when precise device location is available and when it is not.</text>
+  <rect x="110" y="205" width="245" height="125" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+  <text x="232" y="250" text-anchor="middle" class="label">Open Map Experience</text>
+  <text x="232" y="282" text-anchor="middle" class="body">Saved stands and map</text>
+  <text x="232" y="305" text-anchor="middle" class="body">context are available</text>
+  <path d="M355 267H515" class="line"/>
+  <path d="M635 205V165H790" class="line"/>
+  <path d="M635 330V370H790" class="line"/>
+  <rect x="515" y="205" width="120" height="125" rx="60" fill="#FFF3E9" stroke="#F47A20" stroke-width="2"/>
+  <text x="575" y="252" text-anchor="middle" class="label">Location</text>
+  <text x="575" y="278" text-anchor="middle" class="label">available?</text>
+  <text x="691" y="156" class="yes">Yes</text>
+  <text x="692" y="388" class="no">No or unavailable</text>
+  <rect x="790" y="105" width="400" height="120" rx="14" fill="#EDF5F7" stroke="#6A9BA4" stroke-width="2"/>
+  <text x="990" y="149" text-anchor="middle" class="label">Center With Device Context</text>
+  <text x="990" y="181" text-anchor="middle" class="body">Use current location to support map orientation</text>
+  <rect x="790" y="310" width="400" height="120" rx="14" fill="#F4F0FA" stroke="#8F7EB4" stroke-width="2"/>
+  <text x="990" y="354" text-anchor="middle" class="label">Use Saved-Stand Or Default View</text>
+  <text x="990" y="386" text-anchor="middle" class="body">Keep the core map and stand workflow available</text>
+  <path d="M1190 165H1265V267H1310" class="line"/>
+  <path d="M1190 370H1265V267H1310" class="line"/>
+  <rect x="1310" y="205" width="35" height="125" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+  <text x="1328" y="252" text-anchor="middle" class="label" transform="rotate(-90 1328 252)">Useful map</text>
+  <text x="1328" y="274" text-anchor="middle" class="label" transform="rotate(-90 1328 274)">experience</text>
+  <text x="700" y="460" text-anchor="middle" class="sub">Location permission improves map context; it does not determine whether the user can manage saved stand data.</text>
+</svg>

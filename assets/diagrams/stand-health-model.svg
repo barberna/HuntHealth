@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="500" viewBox="0 0 1400 500" role="img" aria-labelledby="title desc">
+  <title id="title">Hunt Health stand health model</title>
+  <desc id="desc">A simple diagram showing recent sit history being counted across ten days and assigned a Good, Okay, or Bad stand health status.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#456047"/></marker>
+    <style>.title{font:700 29px Arial,sans-serif;fill:#203828}.sub{font:400 16px Arial,sans-serif;fill:#526455}.label{font:700 18px Arial,sans-serif;fill:#203828}.body{font:400 15px Arial,sans-serif;fill:#34443a}.status{font:700 25px Arial,sans-serif}.line{stroke:#456047;stroke-width:3;fill:none;marker-end:url(#arrow)}</style>
+  </defs>
+  <rect width="1400" height="500" fill="#F7F7F0"/>
+  <rect x="35" y="28" width="1330" height="442" rx="18" fill="#FFF" stroke="#D8E0D1" stroke-width="2"/>
+  <text x="76" y="84" class="title">Stand Health Model</text>
+  <text x="76" y="114" class="sub">A transparent recent-use signal that helps support stand rotation decisions.</text>
+  <rect x="100" y="190" width="285" height="155" rx="14" fill="#EDF5F7" stroke="#6A9BA4" stroke-width="2"/>
+  <text x="242" y="238" text-anchor="middle" class="label">Sit History</text>
+  <text x="242" y="273" text-anchor="middle" class="body">Manual records and qualifying</text>
+  <text x="242" y="297" text-anchor="middle" class="body">geofence-assisted records</text>
+  <rect x="505" y="190" width="285" height="155" rx="14" fill="#FFF3E9" stroke="#F47A20" stroke-width="2"/>
+  <text x="647" y="238" text-anchor="middle" class="label">Rolling 10-Day Count</text>
+  <text x="647" y="273" text-anchor="middle" class="body">Count recent sits for</text>
+  <text x="647" y="297" text-anchor="middle" class="body">the selected stand</text>
+  <path d="M385 267H505" class="line"/>
+  <path d="M790 267H860V190" class="line"/>
+  <path d="M790 267H860V267" class="line"/>
+  <path d="M790 267H860V345" class="line"/>
+  <rect x="900" y="135" width="350" height="100" rx="14" fill="#EAF5E9" stroke="#4BAF52" stroke-width="2"/>
+  <text x="930" y="177" class="status" fill="#2A7B32">GOOD</text>
+  <text x="1060" y="177" class="body">0-3 recent sits</text>
+  <text x="930" y="205" class="body">Lower recent pressure</text>
+  <rect x="900" y="217" width="350" height="100" rx="14" fill="#FFF8D9" stroke="#D6A21A" stroke-width="2"/>
+  <text x="930" y="259" class="status" fill="#A87500">OKAY</text>
+  <text x="1060" y="259" class="body">4-6 recent sits</text>
+  <text x="930" y="287" class="body">Moderate recent pressure</text>
+  <rect x="900" y="299" width="350" height="100" rx="14" fill="#FDEAEA" stroke="#C94A4A" stroke-width="2"/>
+  <text x="930" y="341" class="status" fill="#AB3535">BAD</text>
+  <text x="1060" y="341" class="body">7 or more recent sits</text>
+  <text x="930" y="369" class="body">Higher recent pressure</text>
+  <text x="700" y="438" text-anchor="middle" class="sub">The status is a decision aid, not a prediction of hunting success.</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-labelledby="title">
+  <title id="title">Hunt Health shield logo</title>
+  <path fill="#F47A20" d="M54 16C36.3 16 24 28.4 24 45.3 24 68.2 54 92 54 92S84 68.2 84 45.3C84 28.4 71.7 16 54 16Z"/>
+  <path fill="#203828" d="M54 26C42.95 26 34 34.95 34 46S42.95 66 54 66 74 57.05 74 46 65.05 26 54 26Z"/>
+  <path fill="#FFF" d="M50 34H58V58H50ZM42 42H66V50H42Z"/>
+  <path fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M39 36C33 30 31 23 34 18M39 36C33 34 28 31 25 27M69 36C75 30 77 23 74 18M69 36C75 34 80 31 83 27"/>
+</svg>

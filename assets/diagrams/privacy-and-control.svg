@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560" role="img" aria-labelledby="title desc">
+  <title id="title">Hunt Health permission, privacy, and control model</title>
+  <desc id="desc">A high-level diagram showing explicit permission, localized stand monitoring, local storage, duplicate-event protection, and no custom backend.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#456047"/></marker>
+    <style>.title{font:700 29px Arial,sans-serif;fill:#203828}.sub{font:400 16px Arial,sans-serif;fill:#526455}.label{font:700 18px Arial,sans-serif;fill:#203828}.body{font:400 15px Arial,sans-serif;fill:#34443a}.small{font:400 14px Arial,sans-serif;fill:#526455}.line{stroke:#456047;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#90A18A;stroke-width:2.5;stroke-dasharray:8 8;fill:none}</style>
+  </defs>
+  <rect width="1400" height="560" fill="#F7F7F0"/>
+  <rect x="35" y="28" width="1330" height="502" rx="18" fill="#FFF" stroke="#D8E0D1" stroke-width="2"/>
+  <text x="76" y="84" class="title">Permission, Privacy, And User Control</text>
+  <text x="76" y="114" class="sub">Hands-free sit assistance begins only after the user explicitly grants Android location permission.</text>
+  <rect x="85" y="190" width="250" height="150" rx="14" fill="#FFF3E9" stroke="#F47A20" stroke-width="2"/>
+  <text x="210" y="235" text-anchor="middle" class="label">User Chooses Permission</text>
+  <text x="210" y="268" text-anchor="middle" class="body">Android system prompts explain</text>
+  <text x="210" y="292" text-anchor="middle" class="body">the location access decision</text>
+  <text x="210" y="320" text-anchor="middle" class="small">Permission can be changed in system settings</text>
+  <rect x="450" y="190" width="250" height="150" rx="14" fill="#EDF5F7" stroke="#6A9BA4" stroke-width="2"/>
+  <text x="575" y="235" text-anchor="middle" class="label">Saved Stand Areas Only</text>
+  <text x="575" y="268" text-anchor="middle" class="body">Geofences are limited to</text>
+  <text x="575" y="292" text-anchor="middle" class="body">stands the user saved</text>
+  <text x="575" y="320" text-anchor="middle" class="small">No continuous route-history feature</text>
+  <rect x="815" y="190" width="250" height="150" rx="14" fill="#FDEEEE" stroke="#C98080" stroke-width="2"/>
+  <text x="940" y="235" text-anchor="middle" class="label">Qualifying Event Guard</text>
+  <text x="940" y="268" text-anchor="middle" class="body">Entry events are checked before</text>
+  <text x="940" y="292" text-anchor="middle" class="body">a new sit is recorded</text>
+  <text x="940" y="320" text-anchor="middle" class="small">Reduces duplicate records from location jitter</text>
+  <rect x="1180" y="190" width="140" height="150" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+  <text x="1250" y="235" text-anchor="middle" class="label">Local Data</text>
+  <text x="1250" y="268" text-anchor="middle" class="body">Stand and sit</text>
+  <text x="1250" y="292" text-anchor="middle" class="body">records stay</text>
+  <text x="1250" y="316" text-anchor="middle" class="body">on device</text>
+  <path d="M335 265H450M700 265H815M1065 265H1180" class="line"/>
+  <path d="M1250 340V405H760" class="dash"/>
+  <text x="1010" y="430" text-anchor="middle" class="label">No Hunt Health Account Or Custom Data Backend</text>
+  <text x="1010" y="458" text-anchor="middle" class="small">The project does not send the stand and sit database to an app-owned server.</text>
+  <text x="700" y="505" text-anchor="middle" class="sub">Manual sit entry remains available for corrections, historical records, or users who do not enable background location access.</text>
+</svg>

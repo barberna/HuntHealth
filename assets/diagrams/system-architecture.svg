@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">Hunt Health system architecture</title>
+  <desc id="desc">A high-level architecture showing Compose screens, application state, local Room storage, Android geofencing, background events, and monitoring recovery.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#456047"/></marker>
+    <style>
+      .title{font:700 30px Arial,sans-serif;fill:#203828}.sub{font:400 16px Arial,sans-serif;fill:#526455}.label{font:700 18px Arial,sans-serif;fill:#203828}.body{font:400 15px Arial,sans-serif;fill:#34443a}.small{font:400 14px Arial,sans-serif;fill:#526455}.line{stroke:#456047;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#90A18A;stroke-width:2.5;stroke-dasharray:8 8;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="760" fill="#F7F7F0"/>
+  <rect x="36" y="28" width="1328" height="704" rx="18" fill="#FFF" stroke="#D8E0D1" stroke-width="2"/>
+  <text x="78" y="86" class="title">Hunt Health System Architecture</text>
+  <text x="78" y="116" class="sub">A high-level view of the user experience, local data, and Android background services.</text>
+
+  <rect x="90" y="190" width="270" height="230" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+  <text x="225" y="235" text-anchor="middle" class="label">Compose UI</text>
+  <text x="225" y="278" text-anchor="middle" class="body">Home map</text>
+  <text x="225" y="310" text-anchor="middle" class="body">Stand management</text>
+  <text x="225" y="342" text-anchor="middle" class="body">Add stand and sit log</text>
+  <text x="225" y="382" text-anchor="middle" class="small">Field-focused Android screens</text>
+
+  <rect x="485" y="190" width="270" height="230" rx="14" fill="#FFF3E9" stroke="#F47A20" stroke-width="2"/>
+  <text x="620" y="235" text-anchor="middle" class="label">Application State</text>
+  <text x="620" y="278" text-anchor="middle" class="body">ViewModel-managed state</text>
+  <text x="620" y="310" text-anchor="middle" class="body">Metrics and health status</text>
+  <text x="620" y="342" text-anchor="middle" class="body">Sorting and filtering</text>
+  <text x="620" y="382" text-anchor="middle" class="small">Coordinates user actions and updates</text>
+
+  <rect x="880" y="190" width="270" height="230" rx="14" fill="#EDF5F7" stroke="#6A9BA4" stroke-width="2"/>
+  <text x="1015" y="235" text-anchor="middle" class="label">On-Device Data</text>
+  <text x="1015" y="278" text-anchor="middle" class="body">Room persistence</text>
+  <text x="1015" y="310" text-anchor="middle" class="body">Stand records</text>
+  <text x="1015" y="342" text-anchor="middle" class="body">Sit history</text>
+  <text x="1015" y="382" text-anchor="middle" class="small">Available without a custom backend</text>
+
+  <rect x="880" y="515" width="270" height="140" rx="14" fill="#F4F0FA" stroke="#8F7EB4" stroke-width="2"/>
+  <text x="1015" y="555" text-anchor="middle" class="label">Android Services</text>
+  <text x="1015" y="590" text-anchor="middle" class="body">Google Maps and geofencing</text>
+  <text x="1015" y="620" text-anchor="middle" class="small">System-managed location context</text>
+
+  <rect x="485" y="515" width="270" height="140" rx="14" fill="#FDEEEE" stroke="#C98080" stroke-width="2"/>
+  <text x="620" y="555" text-anchor="middle" class="label">Background Handling</text>
+  <text x="620" y="590" text-anchor="middle" class="body">Qualifying entry events</text>
+  <text x="620" y="620" text-anchor="middle" class="small">Duplicate guard, record, recalculate</text>
+
+  <rect x="90" y="515" width="270" height="140" rx="14" fill="#F7F7F0" stroke="#9BA99C" stroke-width="2"/>
+  <text x="225" y="555" text-anchor="middle" class="label">Monitoring Recovery</text>
+  <text x="225" y="590" text-anchor="middle" class="body">Relevant restart and unlock events</text>
+  <text x="225" y="620" text-anchor="middle" class="small">Restores saved stand monitoring</text>
+
+  <path d="M360 305H485" class="line"/>
+  <path d="M755 305H880" class="line"/>
+  <path d="M1015 420V515" class="line"/>
+  <path d="M880 585H755" class="line"/>
+  <path d="M620 515V420" class="line"/>
+  <path d="M360 585H485" class="dash"/>
+  <text x="390" y="565" class="small">re-registers</text>
+  <path d="M620 420V470H1015V420" class="dash"/>
+  <text x="778" y="458" class="small">syncs monitoring when stands change</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="470" viewBox="0 0 1400 470" role="img" aria-labelledby="title desc">
+  <title id="title">Hunt Health geofence event flow</title>
+  <desc id="desc">A sequence showing a saved stand being monitored, a qualifying entry event, duplicate checking, a sit record, and health status refresh.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#456047"/></marker>
+    <style>.title{font:700 29px Arial,sans-serif;fill:#203828}.sub{font:400 16px Arial,sans-serif;fill:#526455}.label{font:700 17px Arial,sans-serif;fill:#203828}.body{font:400 14px Arial,sans-serif;fill:#34443a}.line{stroke:#456047;stroke-width:3;fill:none;marker-end:url(#arrow)}</style>
+  </defs>
+  <rect width="1400" height="470" fill="#F7F7F0"/>
+  <rect x="35" y="28" width="1330" height="412" rx="18" fill="#FFF" stroke="#D8E0D1" stroke-width="2"/>
+  <text x="76" y="83" class="title">Background Visit Flow</text>
+  <text x="76" y="112" class="sub">How Hunt Health turns a qualifying stand entry into an updated on-device record.</text>
+  <g transform="translate(75 190)">
+    <rect width="175" height="120" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+    <text x="87" y="43" text-anchor="middle" class="label">Saved Stand</text>
+    <text x="87" y="72" text-anchor="middle" class="body">Location and name</text>
+    <text x="87" y="94" text-anchor="middle" class="body">available locally</text>
+  </g>
+  <g transform="translate(305 190)">
+    <rect width="175" height="120" rx="14" fill="#EDF5F7" stroke="#6A9BA4" stroke-width="2"/>
+    <text x="87" y="43" text-anchor="middle" class="label">Monitor Area</text>
+    <text x="87" y="72" text-anchor="middle" class="body">Android geofence</text>
+    <text x="87" y="94" text-anchor="middle" class="body">watches for entry</text>
+  </g>
+  <g transform="translate(535 190)">
+    <rect width="175" height="120" rx="14" fill="#FFF3E9" stroke="#F47A20" stroke-width="2"/>
+    <text x="87" y="43" text-anchor="middle" class="label">Entry Event</text>
+    <text x="87" y="72" text-anchor="middle" class="body">Qualifying arrival</text>
+    <text x="87" y="94" text-anchor="middle" class="body">reaches the app</text>
+  </g>
+  <g transform="translate(765 190)">
+    <rect width="175" height="120" rx="14" fill="#FDEEEE" stroke="#C98080" stroke-width="2"/>
+    <text x="87" y="43" text-anchor="middle" class="label">Duplicate Guard</text>
+    <text x="87" y="72" text-anchor="middle" class="body">Avoid repeat records</text>
+    <text x="87" y="94" text-anchor="middle" class="body">from nearby movement</text>
+  </g>
+  <g transform="translate(995 190)">
+    <rect width="175" height="120" rx="14" fill="#F4F0FA" stroke="#8F7EB4" stroke-width="2"/>
+    <text x="87" y="43" text-anchor="middle" class="label">Sit Record</text>
+    <text x="87" y="72" text-anchor="middle" class="body">Add dated visit</text>
+    <text x="87" y="94" text-anchor="middle" class="body">to local history</text>
+  </g>
+  <g transform="translate(1225 190)">
+    <rect width="100" height="120" rx="14" fill="#EEF3E8" stroke="#9DB793" stroke-width="2"/>
+    <text x="50" y="43" text-anchor="middle" class="label">Health</text>
+    <text x="50" y="72" text-anchor="middle" class="body">Refresh</text>
+    <text x="50" y="94" text-anchor="middle" class="body">status</text>
+  </g>
+  <path d="M250 250H305M480 250H535M710 250H765M940 250H995M1170 250H1225" class="line"/>
+  <text x="700" y="360" text-anchor="middle" class="sub">The app logs a visit only after the event qualifies and the duplicate safeguard allows it.</text>
+</svg>

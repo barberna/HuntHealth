@@ -1,586 +1,279 @@
-# Hunt Health Tutorial
-### By: Nathan Barber
-
-**Hunt Health** is a modern Android application designed for hunters to manage their hunting stands and track "sit" frequency. By monitoring how often a stand is visited, the app helps hunters maintain "stand health" to avoid over-hunting specific locations.
-
-## Overview
-- **Platform Focus Areas**: Hunt Health focuses on Location and Context APIs while also implementing the Google Maps SDK.
-- **On Device Storage**: Hunt Health uses Room SQLite for on-device storage to ensure that even when there is no internet connection, the app still functions.
-  - Keeping storage on device better suits the app's real-world application. Hunting often comes with a lack of internet connection, keeping the app functional.
-  - Keeping the storage on the device allows us to keep the cost down to maintain the application
-    
-
-## 🚀 Features
-
-- **Interactive Map**: View all your hunting stands on a custom-styled Google Map.
-- **Stand Management**: Add, update, and delete stands with custom names and precise coordinates.
-- **Automatic Sit Tracking (Geofencing)**: Automatically records a "sit" when you enter a 75-meter radius of your stand.
-- **Stand Health Algorithm**: Calculates the health of each stand (GOOD, OKAY, BAD) based on the number of sits in the last 10 days.
-- **Offline First**: Uses Room Database for persistent storage, ensuring your data is available even in remote hunting locations.
-
-## 🛠️ Tech Stack
-
-- **Language**: [Kotlin](https://kotlinlang.org/)
-- **UI Framework**: [Jetpack Compose](https://developer.android.com/jetpack/compose)
-- **Database**: [Room SQLite](https://developer.android.com/training/data-storage/room)
-- **Architecture**: MVVM (Model-View-ViewModel)
-- **APIs**:
-    - Google Maps API for Android
-    - Google Play Services Location (Fused Location & Geofencing)
-- **Navigation**: Type-safe Compose Navigation
-
-## 📦 Installation
-
-1. Clone the repository:
-   ```bash
-   git https://github.com/barberna/Semester-Project.git
-   ```
-2. Open the project in **Android Studio Jellyfish** or newer.
-3. Add your Google Maps API Key to `local.properties`:
-   ```properties
-   MAPS_API_KEY=YOUR_API_KEY_HERE
-   ```
-4. Add a location to the emulator by going into extended controls
-5. Build and run the app on an emulator or physical device.
-6. Ensure you change app location settings to "Allow all the time" for the app
-
-## DemoVideo
-https://youtu.be/2bKjatSm8b8
-
-## Presentation Slides
-https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing
-
-## Tutorial
-### 📍 Location and Context APIs
-The app leverages **Google Play Services Location** to handle high-accuracy tracking and background geofencing.
-
-**Key Implementation Details:**
-- **Requesting Appropriate Permissions**: We need appropriate user location permission as well as certain location settings turn on for the full functionality of the app. These include:
-  - ACCESS_FINE_LOCATION
-  - ACCESS_COARSE_LOCATION
-  - ACCESS_BACKGROUND_LOCATION
-  - Google Location Accuracy
-- **Fused Location Provider**: Used to fetch the user's precise location. The app employs a "Fast Fix" strategy: it checks for the `lastLocation` for speed, and if null (common on fresh installs), it forces a fresh fix using `getCurrentLocation` with `PRIORITY_HIGH_ACCURACY`.
-- **Background Geofencing**: The app registers `Geofence` objects with the OS for every hunting stand. This allows the system to monitor location transitions even when the app is stopped or the device is restarted.
-- **Geofence Broadcast Receiver**: When a user enters a 75-meter radius of a stand, the OS triggers a `BroadcastReceiver` that executes database logic to record a "sit" and recalculate stand health.
-
-
-**Requesting Appropriate Permissions**: These are required to be accepted in order to use the user's location in the app. 
-- *Basic Setup*:
-  - First, we create a value in our view model that is able to keep track of our current permission status:
-```kotlin
-    var locationPermissionGranted by mutableStateOf(false)
-```
-  - In our UI, we need to set a value to our current Android context; this will allow us to keep track of what our current Android system is.
-````kotlin
-    val context = LocalContext.current
-````
- - In order to use Fused `Location Provider`, `Background Geofencing`, and the `Geofence Broadcast Receiver` you need these stated in your manifest,
- 
-```xml
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-```
-- Add this to your app-level Gradle:
-```kts
- // Location Dep
-implementation(libs.play.services.location) 
-```
-
-***Implementation/Creating Permission Requests***
-- **Creating LocationPermissionLauncher**: These are created in the UI
-  - We need to be able to hold the launcher in a value to remember permission registration
-  - In modern Android, we have to collect permission for background location in a separate request. Here are foreground and background launchers:
-```kotlin
-// StandScreen.kt
- // launcher specifically for Background Permission
-    val backgroundPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) { Log.d("Permissions", "Background Location (All the time) granted") }
-    }
-
-    // Location Permission Requester
-    // Foreground Launcher
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        viewModel.locationPermissionGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
-        // CHAIN: If foreground is granted, immediately ask for background (API 29+)
-        if (viewModel.locationPermissionGranted && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            backgroundPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-        }
-    }
-```
-- ***Creating LaunchEffects***: These are created in the UI, as they need to be able to handle the results of permission as soon as the activity is created
-  - We only need one LaunchEffect for these permissions, which is executed each time the app dies, or there is a change to its parameters. In this case, Unit will not trigger the Launch.
-  - We need to have two instances of background permission
-    - One, when the app is opened for the first time, and all permissions are requested, this will fire in LocationPermissionLauncher.
-    - Two, when a user does not get prompted, or they declined "Allow all the time", they will get the popup again when they open up the app.
-```kotlin
-// StandScreen.kt
-// Launch permission request on start if not already granted
-    LaunchedEffect(Unit) {
-        // Get current status on permissions as a bool and set it to viewModel.locationPermissionGranted
-        viewModel.performOnStartChecks(context)
-
-        if (!viewModel.locationPermissionGranted) {
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                )
-            )
-        // Check to see what Android they are running, older versions do not need background in two requests
-        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            // If background permission is not granted, which is requested
-            if ( ContextCompat.checkSelfPermission(
-                    context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                    backgroundPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-            }
-        }
-    }
-```
-***Location Accuracy***: We need location Accuracy turned on in settings for more precise GPS locating; this will use a combo of Wi-Fi, Cell Towers, and Bluetooth to "pin" your location much more precisely
-  - This is needed to ensure geofence encounters are accurate.
-  - We use this function in viewmodel to check the current permission context as well as check on each launch if this setting is turned on:
-```kotlin
-// AppViewModel.kt
-// Location functions to clean up UI Logic
-    fun performOnStartChecks(context: Context) {
-        // Check current Location status
-        locationPermissionGranted = ContextCompat.checkSelfPermission(
-            context, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-
-        // Trigger Google Location Accuracy popup if needed
-        checkLocationSettings(context)
-    }
-```
- - If this is not turned on, then it will give a popup to allow. Here is the code for this with a comment breakdown:
- ```kotlin
-// AppViewModel.kt
-// Checks if the user has 'Location Accuracy' on in location settings on device
-    fun checkLocationSettings(context: Context) {
-        // Define the type of location tracking we need (High Accuracy, 1-second updates)
-        val locationRequest = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000).build()
-
-        // Build a request to check if the device's CURRENT settings can handle that request
-        val builder = LocationSettingsRequest.Builder().addLocationRequest(locationRequest)
-
-        // Get the Settings Client which acts as the "checker" for Google Play Services
-        val client: SettingsClient = LocationServices.getSettingsClient(context)
-
-        // Start the task to check settings
-        val task = client.checkLocationSettings(builder.build())
-
-        // If settings are NOT correct (e.g., GPS is off), this listener triggers
-        task.addOnFailureListener { exception ->
-            // Check if the error is "Resolvable" (meaning we can show a popup to fix it)
-            if (exception is com.google.android.gms.common.api.ResolvableApiException) {
-                try {
-                    // Try to cast the context to an Activity so we can host the popup dialog
-                    val activity = context as? Activity
-
-                    // FIX: Call startResolutionForResult on the cast exception.
-                    // This triggers the "Google Location Accuracy" system dialog.
-                    // 12345 is just a request code to identify this result later.
-                    exception.startResolutionForResult(activity!!, 12345)
-
-                } catch (sendEx: IntentSender.SendIntentException) {
-                    // If the intent failed to send, we ignore it
-                    Log.e("Settings", "Error opening location settings dialog", sendEx)
-                }
-            }
-        }
-    }
-```
-
-***Focused Location Provider***
- - This is the primary entry point for the Google Play Services location APIs. 
- - This acts as a bridge between our app and Google Play Services.
- - Here is how I make an instance of this:
-```kotlin
-// StandScreen.kt
-val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
-```
- - We then use this instance of LocationServices to call a fetchLocation function.
- - This function takes in the fusedLocationClient and expects to return a LatLong object as a parameter
- - We first check if there is a last location; if not, then we request a fresh location.
- - Here is the code:
-```kotlin
-// Located in StandScreen.kt
-fun fetchLocation(
-  fusedLocationClient: FusedLocationProviderClient,
-  onLocationRetrieved: (LatLng) -> Unit
-) {
-  // 1. Attempt to get the Last Known Location
-  fusedLocationClient.lastLocation.addOnSuccessListener { location ->
-    if (location != null) {
-      // Success: Use the cached location
-      onLocationRetrieved(LatLng(location.latitude, location.longitude))
-    } else {
-      // If lastLocation is null, request a "Fresh" location
-      // This is common on emulators or if GPS was recently off.
-      Log.d("Location", "Last location null, requesting fresh location...")
-
-      fusedLocationClient.getCurrentLocation(
-        com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY,
-        null // Use null for no cancellation token
-      ).addOnSuccessListener { freshLocation ->
-        freshLocation?.let {
-          onLocationRetrieved(LatLng(it.latitude, it.longitude))
-        }
-      }
-    }
-  }
-}
-```
-- **UI Implementation**
-  - We then call this function in a LaunchEffect in AddSTandScreen to focus the map on the user's current location when adding a stand.
-  - It is also used in StandScreen.kt(home screen); if there are no stands added, then it focuses the home screen map to your current location. 
-  - Here is the LaunchEffect:
-```kotlin
-// StandsScreen.kt
-// Camera Positioning Logic: First Stand > Current Location > Default (initial value)
-    // Also has listener for added stands and location permission settings, if changed so will map location
-    LaunchedEffect(stands, viewModel.locationPermissionGranted) {
-        if (!initialPositionSet) {
-            if (stands.isNotEmpty()) {
-                // Priority 1: Focus on the first stand
-                cameraPositionState.position = CameraPosition.fromLatLngZoom(stands[0].cord, 11f)
-                initialPositionSet = true
-            } else if (viewModel.locationPermissionGranted) {
-                // Priority 2: Focus on current location (if no stands yet)
-                fetchLocation(fusedLocationClient) { location ->
-                    if (!initialPositionSet) { // Double check in case stands loaded during async call
-                        cameraPositionState.position = CameraPosition.fromLatLngZoom(location, 13f)
-                        initialPositionSet = true
-                    }
-                }
-            }
-        }
-    }
-```
-
-### Background Geofencing
-
-***Setting up Geofences***: We create a function in our viewModel that will hold the logic for setting up the geofences.
-   - We need to take in the app context and the list of stands so we can use their coordinates.
-   - In the function, we create an instance of the Google Play location services Geofencing Client
- 
-```kotlin
-// AppViewModel.kt
- val geofencingClient =  LocationServices.getGeofencingClient(context)
-```
-
-**Geofence List Setup**
-   - We create an instance of the geofence list by creating a new map of our stands list, and then calling `Geofence.Builder()`.
-     - We set the request ID to the stand's unique identifier
-     - We use each stand's coordinates and a set radius for each fence
-     - We tell it to never let the fence expire
-     - In my instance, I want mine to only trigger when entered
-```kotlin
-// AppViewModel.kt
-val geofenceList = stands.map { stand ->
-            Geofence.Builder()
-                .setRequestId(stand.id.toString())
-                .setCircularRegion(stand.cord.latitude, stand.cord.longitude, 75f)
-                .setExpirationDuration(Geofence.NEVER_EXPIRE)
-                // This tells when to trigger when it comes to the geofence
-                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-                .build()
-        }
-```
-
-**Creating Intent/Request**
-  - We then create an intent and a request:
-    - We create a request to tell Google Play Services where to watch(stands) and when to care(Only on entry of 75m of the stand fence)
-      - We set the initial trigger to ENTER. 
-```kotlin
-// AppViewModel.kt
-val request = GeofencingRequest.Builder()
-            // setInitialTrigger(0) ensures it won't trigger a sit
-            // just because you opened the app while already sitting at the stand.
-            .setInitialTrigger(0)
-            .addGeofences(geofenceList)
-            .build()
-```
-  - We create an intent so that Google Play Services knows who to alert when request conditions are met
-    - Here we need to add our GeofenceBroadcastReceiver; this is where the Location services will alert
-```kotlin
-// AppViewModel.kt
-// getBroadcast: Tells the system that when a geofence is triggered, it should send a Broadcast.
-        // GeofenceBroadcastReceiver::class.java: This is the specific class that will "wake up" to handle the event.
-        // FLAG_UPDATE_CURRENT: If geofences are already registered, this tells the system to just update the existing intent rather than creating a brand new one.
-        // FLAG_MUTABLE: Crucial for Android 12+. Since Google Play Services needs to add location data (the transition details) into the intent before sending it to you, the intent must be "mutable" (changeable).
-        val intent = PendingIntent.getBroadcast(
-            context, 0, Intent(context, GeofenceBroadcastReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        )
-```
-
-**Calling Client**
-    - This is then sent through our geofencingClient instance and called in a try-catch request to ensure any success or failure is logged for debugging.
-
-```kotlin
-// AppViewModel.kt
-try {
-     // Call the method directly on the client
-     geofencingClient.addGeofences(request, intent).run {
-         addOnSuccessListener {
-             Log.d("Geofence", "Successfully registered ${stands.size} geofences")
-         }
-         addOnFailureListener { e ->
-             Log.e("Geofence", "Failed to register geofences: ${e.message}")
-         }
-     }
- } catch (e: SecurityException) {
-     Log.e("Geofence", "Permission missing for geofencing", e)
- }
-```
-
-**Syncing Geofences in UI**: On fresh app start, new stand addition, or a change in permissions, we need these geofences to sync in the UI
-  - Here we create a function that takes the current UI context and current app stands, and calls our function `checkLocationSettings`
-  - We then put this in a LaunchEffect in our StandScreen.kt where the content it is affecting is located. Ensuring they have the most accurate geofencing
-    - Though this is not affecting a UI change directly, in the StandScreen composable is where we need to get the current context(LocalContext.current)
-  
-```kotlin
-// viewModel
-fun syncGeofencing(context: Context) {
-    val currentStands = _stands.value
-    if (locationPermissionGranted && currentStands.isNotEmpty()) {
-        setupGeofencing(context, currentStands)
-    }
-}
-```
-```kotlin
-// StandScreen.kt
-// Register geofencing by watching stands list and permissions
-// Also check if user has Location Accuracy on in their settings
-LaunchedEffect(stands, viewModel.locationPermissionGranted) {
-    viewModel.syncGeofencing(context)
-}
-```
-
-
-### Geofence Broadcast Receiver
-***BroadcastReceiver***: This is made in its own file called: `GeofenceBroadcastReceiver.kt`
-  - This allows us to make changes to our database by using functions from our viewModel
-  - In HuntHealth, we only want to add a Sit record if we are crossing into our Geofence. We then want to wrap our work in an 'if statement'.
-```kotlin
-// This ONLY triggers when crossing the boundary from OUTSIDE to INSIDE
-if (geofencingEvent.geofenceTransition == Geofence.GEOFENCE_TRANSITION_ENTER) {}
-```
-
-**Database**
-- A database instance is required to successfully use the database
-```kotlin
-val app = context.applicationContext as HuntHealth
-val appDAO = app.appDB.getInstance()
-```
-
-
-**onReceive Calls**
-- The geofencing event is then called on any stand that has a geofence event(possibly multiple at once if there is a stand overlap)
-  - In this call, we then want to run all of our database calls in a CoroutineScope on a separate thread. Why?
-    - To have all database operations off the main thread
-    - All suspend functions need to be called in suspend functions or CoroutineScope. 
-    - The onReceive only allows for short operation time; this ensures enough time to complete DB operations
-```kotlin
-CoroutineScope(Dispatchers.IO).launch {
-    try{
-        // Get last sit from stand, call from DB
-        val lastSit = appDAO.getLatestSitForStand(standId)
-        val now = LocalDateTime.now()
-
-        // TIME-GATE: Only add a sit if:
-        // - No sit exists yet OR The last sit was more than 3 hours ago, set to 2 min for testing
-        // This allows Morning/Evening hunts but ignores GPS jitter (the "bounce")
-        val isNewVisit = lastSit == null || lastSit.date.isBefore(now.minusMinutes(2))
-
-        if (isNewVisit) {
-            val stand = appDAO.getStandId(standId) ?: return@launch
-
-            // Create the sit record
-            val sit = Sit(
-                standId = standId,
-                standName = stand.name,
-                date = now
-            )
-
-            // Add sit record to DB
-            appDAO.addSitRecord(sit)
-
-            val tenDaysAgo = LocalDateTime.now().minusDays(10)
-            val count = appDAO.getStandSitCount(standId, tenDaysAgo)
-            val newHealthStatus = AppViewModel.determineHealthStatus(count)
-            val updatedStand = stand.copy(
-                sitCount = stand.sitCount + 1,
-                healthStatus = newHealthStatus
-            )
-
-            appDAO.updateStand(updatedStand)
-            Log.d("Geofence", "Recorded visit for ${stand.name}")
-        } else {
-            Log.d("Geofence", "GPS Jitter or user still at stand $standId. Skipping.")
-        }
-        // Get stand from DB
-
-    } catch (e: Exception) {
-        Log.e("Geofence", "Unable to add sit record to Sits table", e)
-    }
-}
-    
-```
-
-***Manifest Implementation***: Telling Android that we have a Broadcast Receiver
-  - The tag `< receiver>` is designed to listen for specific events, in this case geofencing
-    - android:name=".GeofenceBroadcastReceiver": This points to your actual Kotlin class. The . means it is in the root package (com.example.finalproject). If the name here doesn't match your file name exactly, the app will crash or ignore the geofence. 
-    - android:enabled="true": This tells the system that it is allowed to create an instance of this class. If set to false, the receiver is disabled and will never fire. 
-    - android:exported="true": This is critical. It allows processes outside the app (specifically Google Play Services) to send intents to this receiver. If this were false, only the app could trigger the receiver, which would break geofencing.
-    - The tag `<intent-filter>` r acts as a "security guard" or a "sorting machine." It tells Android: "I don't want to hear about every single broadcast in the system; only wake me up if the message matches this specific type
-```xml
-<!-- THE GEOFENCE RECEIVER (Must have the correct name) -->
-        <receiver
-            android:name=".GeofenceBroadcastReceiver"
-            android:enabled="true"
-            android:exported="true"
-            tools:ignore="ExportedReceiver">
-            <intent-filter>
-                <action android:name="com.google.android.gms.location.GeofenceStore.ACTION_GEOFENCE_EVENT" />
-            </intent-filter>
-        </receiver>
-```
-
-
-### 🗺️ Maps SDK
-Hunt Health utilizes the **Google Maps SDK for Android** with the **Maps Compose** library to provide an interactive, state-driven mapping experience.
-
-***Setup Details:***
-**Google Cloud**: You need to create a Google Cloud Console account
-  - You need to set up a billing account to use the Maps SDK.
-  - You need to enable the Google Maps API.
-  - You need to create a new project in Google Cloud Console.
-**API Key**: You are going to need an API key for your app to talk to the Google Maps API
-  - It is important that you use this property in your Android project, as you do not want people to see your key. 
-  - In your Android Manifest, you will have your API Key, and then you will add your key in an untracked file using the secrets plugin.
-
-```properties
-    android:value="${MAPS_API_KEY}"
-```
-
-**Setting up Google Maps SDK**: Here is a link to Google's documentation for setup: https://developers.google.com/maps/documentation/android-sdk/get-api-key?hl=en
-  - Here you will find in-depth details on how:
-    - To set up an account and Billing
-    - Enable the SDK in your Google Cloud project
-    - Configure your API Key
-    - What dependencies to add, what Play Services versions to use, what libraries to add, and how to use your API KEY
-
-***Key Implementation Details:***
-
-**State Management**: Uses `CameraPositionState` to programmatically pan and zoom the map based on the user's location or the location of their hunting stands.
-  - In Hunt Health, the idea is to have the user's stands as the current map view. This LaunchEffect watches the stands data class and our location permissions
-    - This checks if we have the initial map position set; if not, then we check our first priority: current location
-    - If there is no current location, then we want to give the user a map location that is familiar, their stand location.
-    - If we do not have location permissions from the user, then we use a default location so the map can work. 
-  - When the app is destroyed, this Launch effect is run to set the initial camera state of the map.
-  - It is important that you have a defult/backup location in case 
-  
-```kotlin
-LaunchedEffect(stands, viewModel.locationPermissionGranted) {
-        if (!initialPositionSet) {
-            if (stands.isNotEmpty()) {
-                // Priority 1: Focus on the first stand
-                cameraPositionState.position = CameraPosition.fromLatLngZoom(stands[0].cord, 11f)
-                initialPositionSet = true
-            } else if (viewModel.locationPermissionGranted) {
-                // Priority 2: Focus on current location (if no stands yet)
-                fetchLocation(fusedLocationClient) { location ->
-                    if (!initialPositionSet) { // Double check in case stands loaded during async call
-                        cameraPositionState.position = CameraPosition.fromLatLngZoom(location, 13f)
-                        initialPositionSet = true
-                    }
-                }
-            }
-        }
-    }
-```
-
-**Custom Styling**: The map uses a custom JSON style (loaded from `raw/map_style.json`) to provide a high-contrast, Earthy feel to go with the app theme.
-- Link to Google Maps API map style: https://mapstyle.withgoogle.com/
-- This is set in a variable and used as a parameter in the Google Map composable properties
-
-```kotlin
-// Map implementation in StandScreen.kt
-GoogleMap(
-    modifier = Modifier.fillMaxSize(),
-    cameraPositionState = cameraPositionState,
-    properties = MapProperties(
-        mapStyleOptions = MapStyleOptions.loadRawResourceStyle(context, R.raw.map_style),
-        isMyLocationEnabled = locationPermissionGranted
-    ),
-    uiSettings = MapUiSettings(rotationGesturesEnabled = false, tiltGesturesEnabled = false)
-) {
-    stands.forEach { stand ->
-        Marker(
-            state = rememberMarkerState(position = stand.cord),
-            title = stand.name,
-            onClick = { selectedStand = stand; false }
-        )
-    }
-}
-
-// https://mapstyle.withgoogle.com/
-val mapProperties = remember(viewModel.locationPermissionGranted) {
-    MapProperties(
-        mapStyleOptions = MapStyleOptions.loadRawResourceStyle(context, com.example.finalproject.R.raw.map_style),
-        isMyLocationEnabled = viewModel.locationPermissionGranted
-    )
-}
-```
-
-### 📝 Further Discussion & Conclusions
-***Summary of Implementation***
-The Hunt Health project demonstrates a sophisticated integration of the Google Play Services Location and Maps APIs within a modern Jetpack Compose architecture. By utilizing the Fused Location Provider, the app achieves high-accuracy positioning with optimized battery consumption. The implementation of Geofencing allows the application to move beyond a passive map viewer into a contextually aware assistant, automatically recording data based on the user's physical presence in the field.
-
-- A key technical takeaway from this project is the strict separation of concerns:
-    - The UI (Compose) handles the visual state and camera animations.
-    - The ViewModel manages the business logic and geofence synchronization. 
-    - The BroadcastReceiver & Room handle persistent data integrity even when the app process is terminated.
-
-***Alternative Approaches***
-- While the native Google Play Services approach used here is the industry standard for Android, developers might consider several alternatives depending on their requirements:
-1. **Mapbox SDK**: An alternative to Google Maps that offers highly customizable vector maps and offline capabilities. While Google Maps is easier to integrate with Play Services, Mapbox is often preferred for specialized terrain rendering common in outdoor/hunting apps.
-2. **WorkManager**: For more complex background tasks (e.g., syncing hunt data to a cloud server after a geofence trigger), developers might use WorkManager instead of a simple CoroutineScope inside the BroadcastReceiver. WorkManager is more resilient to system-initiated process kills.
-3. **Third-Party Location Trackers**: Libraries like Radar or Geofencing by Radius provide simplified wrappers around the native APIs. These can be useful for cross-platform development but often introduce unnecessary dependencies for native-focused projects.
-
-***Related Features***
-- To further enhance a project like Hunt Health, the following platform features are recommended for study:
-  - **Activity Recognition API**: This Google API can detect if a user is walking, running, or stationary. Combining this with Geofencing would allow the app to be even smarter—for example, only recording a "Sit" if the user is "Stationary" within the geofence for more than 15 minutes.
-  - **Health Connect**: As this app focuses on "Hunt Health," integrating with the Android Health Connect API would allow the app to pull heart rate or step data during a hunt to correlate physical exertion with hunting success.
-  - **Weather API**: Adding a weather API that adds to the health formula calculation for each stand.
-  - **Snap-to-Roads/Terrain API**: For users navigating deep woods, using the Google Maps Roads API or Elevation API could provide contextual data regarding the altitude or slope of a specific stand location.
-
-### See Also
-
-**Google Maps SDK**
-- Google Maps Styling
-    - https://mapstyle.withgoogle.com/
-- Google Maps SDK Documentation
-  - https://developers.google.com/maps/documentation/android-sdk/get-api-key?hl=en
-  - https://www.youtube.com/watch?v=pOKPQ8rYe6g
-
-**Geofence**
-- Android Documentation
-  - https://developer.android.com/develop/sensors-and-location/location/geofencing
-- YouTube Tutorial
-    - https://www.youtube.com/watch?v=nmAtMqljH9M
+# Hunt Health
 
+<link rel="stylesheet" href="assets/walkthrough.css">
+
+<p align="center">
+  <img src="assets/hunt-health-logo.svg" alt="Hunt Health logo" width="170">
+</p>
+
+<p align="center">
+  <strong>Know your stands. Track your sits. Make field decisions with better context.</strong>
+</p>
+
+<p align="center">
+  <a href="README.md">Engineering overview</a> |
+  <a href="https://youtu.be/2bKjatSm8b8">Watch the demo</a> |
+  <a href="https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing">View the presentation</a>
+</p>
+
+## The App
+
+Hunt Health is an Android application for hunters who want a clearer view of stand activity across a season. It brings stand locations, sit records, and a simple stand-pressure signal into one field-ready experience.
+
+Instead of relying on memory or scattered notes, a hunter can save a stand, see it on a map, review its history, add a sit when needed, and use the recent activity signal to decide whether the stand may be worth resting or rotating.
+
+## Who It Is For
+
+Hunt Health is for hunters who manage more than one stand and want a practical record of where they have been and how recently each location has been used. It is especially suited to hunters who spend time in areas with unreliable cell service and need their stand history available in the field.
+
+The field problem is simple: stand rotation depends on memory, timing, and location context, yet those details are easy to lose across a long season. A paper note can record a sit, but it does not connect that history to a map, a specific stand, a current pressure signal, or an automatic entry event. Hunt Health brings those pieces together in one focused mobile workflow.
+
+## The Field Problem
+
+Without a shared record of recent use, it is easy to overuse a familiar stand or lose track of when a less-frequented location was last visited. Hunt Health helps reduce that guesswork by:
+
+- Keeping saved stands visible on a map instead of buried in notes.
+- Recording sits manually when the user wants full control.
+- Supporting qualifying geofence entries as a background reminder of a visit.
+- Turning recent sit history into a clear stand-health signal.
+- Keeping the core history on the device, even when the network is not dependable.
+
+## Current Status
+
+Hunt Health is a feature-complete portfolio prototype. The primary stand-management and sit-tracking workflow is implemented and represented by the current screenshots below.
+
+| Available in the app today | Planned for a future version |
+| --- | --- |
+| Map-based stand management | Weather, wind, and seasonal notes |
+| Manual sit recording | Configurable health rules |
+| Geofence-assisted sit logging | Optional cloud backup with explicit consent |
+| Recent stand-health status | Reports and season exports |
+| Sit-log sorting and filtering | Terrain, property, and access-route overlays |
+
+The app is offline-first and does not depend on a Hunt Health account or custom server. Stand and sit records remain on the device.
+
+## The Standout Feature: Hands-Free Sit Tracking
+
+With the user's explicit permission, Hunt Health can reduce the need for manual sit tracking. Once a hunter saves a stand and enables the relevant Android location access, the app can monitor that saved area with geofencing. A qualifying entry can create a sit record automatically in the background, even when the main app screen is not open.
+
+The feature is built around a simple promise: **the user owns the decision to enable it, and the app only uses location context to support the saved stands the user chose.**
+
+Manual sit entry is still available for correcting history, adding a past visit, or using the app without background location access. It is the fallback, not the only way to keep a complete sit history.
+
+### Privacy And Security Safeguards
+
+- **Permission first:** Automatic sit assistance does not activate until the user grants Android location permission. The permission can be changed or revoked in device settings.
+- **Stand-focused, not route-focused:** Hunt Health responds to qualifying entries around user-saved stands. It does not build a continuous trip or route history.
+- **Local by design:** The prototype has no Hunt Health account system and no custom cloud backend. Stand and sit records remain on the device.
+- **Duplicate-event guard:** Before saving a new automatic sit, the app checks for a recent entry to reduce false repeats caused by location jitter or movement near a stand.
+- **Private handling:** The app keeps background geofence event handling private to the application.
+- **Public-repo boundaries:** API keys, local configuration, source code, and real user data are excluded from this public portfolio repository.
+
+![Hunt Health privacy and control model](assets/diagrams/privacy-and-control.svg)
+
+## Core Experience
+
+### See Stands In Context
+
+The home screen is built around the map because location is central to the decision. Saved stands appear as markers, while the map offers a quick sense of where activity is concentrated.
+
+### Add And Manage Stands
+
+Hunt Health supports creating, renaming, managing, and removing saved stands. The add-stand workflow is map-centered: select the location, give the stand a meaningful name, and save it as a durable local record.
+
+### Keep A Sit History
+
+A sit can be added manually, which keeps the app useful when a user wants to capture a historical record or does not use automatic tracking. The sit log makes a growing history practical with search, filtering, sorting, and deletion controls.
+
+### Get A Simple Stand-Pressure Signal
+
+The stand screen summarizes saved stands and their activity. Hunt Health calculates a rolling health status from sits in the previous 10 days:
+
+| Recent sits | Status | How to read it |
+| --- | --- | --- |
+| 0-3 | <code>GOOD</code> | Lower recent pressure |
+| 4-6 | <code>OKAY</code> | Moderate recent pressure |
+| 7 or more | <code>BAD</code> | Higher recent pressure |
+
+The indicator is intentionally understandable. It helps with stand rotation decisions, but it does not claim to predict animal movement or hunting success.
+
+## Screen Gallery
+
+<section class="hunt-walkthrough">
+  <div class="hunt-walkthrough__intro">
+    <p class="hunt-walkthrough__eyebrow">THE FIELD WORKFLOW</p>
+    <h3>From location to a better stand decision</h3>
+    <p>Hunt Health is designed around the decisions a hunter makes before, during, and after a sit. The walkthrough below follows the app in the same order a user would use it in the field.</p>
+  </div>
+
+  <article class="hunt-walkthrough__step">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">01 / ORIENT</p>
+      <h3>Start with the map</h3>
+      <p>The home screen makes saved stands visible in their spatial context. A hunter can scan the map, identify a familiar location, and open a stand for more detail without hunting through notes or lists.</p>
+      <span class="hunt-walkthrough__tag">Map-first field context</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/home-map.png" alt="Hunt Health home map with saved stand markers" loading="lazy">
+    </div>
+  </article>
+
+  <article class="hunt-walkthrough__step hunt-walkthrough__step--reverse">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">02 / SAVE</p>
+      <h3>Create a stand where it matters</h3>
+      <p>The add-stand screen combines a deliberate map pin with a meaningful stand name. Saving the record adds it to the local stand history and prepares it for map views and optional geofence assistance.</p>
+      <span class="hunt-walkthrough__tag">Location-aware stand creation</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/add-stand.png" alt="Hunt Health add stand screen with public location redaction" loading="lazy">
+    </div>
+  </article>
+
+  <article class="hunt-walkthrough__step">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">03 / ASSESS</p>
+      <h3>Read recent stand pressure at a glance</h3>
+      <p>The stand summary combines stand count, sit totals, average activity, and the current health signal. It gives the hunter a quick way to decide whether a location may be worth hunting, resting, or rotating.</p>
+      <span class="hunt-walkthrough__tag">Explainable stand-health signal</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/stand-summary.png" alt="Hunt Health stand summary with health status and public location redaction" loading="lazy">
+    </div>
+  </article>
+
+  <article class="hunt-walkthrough__step hunt-walkthrough__step--reverse">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">04 / REVIEW</p>
+      <h3>Keep a sit history you can actually use</h3>
+      <p>The sit log turns each visit into a reviewable record. Clear timestamps and deletion controls make it practical to correct history rather than carrying forward an inaccurate record.</p>
+      <span class="hunt-walkthrough__tag">On-device visit history</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/sit-log.png" alt="Hunt Health sit record log" loading="lazy">
+    </div>
+  </article>
+
+  <article class="hunt-walkthrough__step">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">05 / FOCUS</p>
+      <h3>Narrow the history to the question at hand</h3>
+      <p>Filtering by stand and date range makes a growing season history easier to scan. Instead of treating the log as a static list, hunters can focus on a specific place or a relevant period of time.</p>
+      <span class="hunt-walkthrough__tag">Filter and review controls</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/sit-log-filter.png" alt="Hunt Health sit log filter controls" loading="lazy">
+    </div>
+  </article>
+
+  <article class="hunt-walkthrough__step hunt-walkthrough__step--reverse">
+    <div class="hunt-walkthrough__copy">
+      <p class="hunt-walkthrough__number">06 / COMPLETE</p>
+      <h3>Fill in the record when automation is not enough</h3>
+      <p>Manual sit entry remains available for a past visit, a correction, or any use case where background location assistance is not enabled. The app keeps automatic and manual records in the same history.</p>
+      <span class="hunt-walkthrough__tag">Manual control when needed</span>
+    </div>
+    <div class="hunt-walkthrough__device">
+      <img src="assets/screenshots/add-sit.png" alt="Hunt Health manual sit date picker" loading="lazy">
+    </div>
+  </article>
+
+  <p class="hunt-walkthrough__note">The gallery uses demonstration records. Coordinate fields in public screenshots are redacted, and the public repository contains no real user field data.</p>
+</section>
+
+## End-To-End User Journeys
+
+### Add A Stand
+
+1. Open the add-stand screen from the bottom navigation.
+2. Use the map to place a marker where the stand is located.
+3. Enter a meaningful stand name and save the record.
+4. Return to the map and stand summary with the new stand included in the local history.
+
+### Record A Sit
+
+1. Open the stand-management view and select the relevant stand.
+2. Add a sit manually when recording a past visit or correcting history.
+3. Choose the sit date and confirm the entry.
+4. Hunt Health stores the record locally and refreshes sit totals and stand-health status.
+
+When location permissions and geofence monitoring are enabled, a qualifying entry into a saved stand area can also support this workflow in the background.
+
+### Review Stand Pressure
+
+1. Open the stand summary to review saved stands and aggregate activity.
+2. Select a stand to see its sit total and current health status.
+3. Review the rolling 10-day pressure signal alongside sit history.
+4. Use that context to decide whether to hunt, rest, or rotate the stand.
+
+## Automatic Sit Assistance
+
+For hunters who enable the relevant device permissions, saved stands can be monitored with Android geofencing. When the device qualifies as entering a saved stand area, Hunt Health can create a sit record in the background, so manual logging is not required for each qualifying visit.
+
+The app treats geofencing as assistance rather than surveillance:
+
+- It focuses on saved stand areas, not continuous route tracking.
+- It uses entry events rather than broad location history.
+- It uses safeguards to avoid repeated records from nearby movement or location jitter.
+- It restores monitoring when appropriate after relevant device lifecycle events.
+
+## Built For The Field
+
+Hunting often happens where connectivity is inconsistent. Hunt Health stores stand and sit data locally with Room, keeping the central workflow available without a data connection. That design also avoids requiring a default cloud account for a location-sensitive app.
+
+The user interface is designed around repeated field tasks: see the map, add a stand, review current stand health, and manage a sit history with minimal friction.
+
+## How The App Flows
+
+### Background Sit Assistance
+
+![Background sit assistance flow](assets/diagrams/geofence-event-flow.svg)
+
+The app can help log a sit after a qualifying stand entry, then refresh the local history and stand-health signal.
+
+### Add A Stand
+
+![Add stand workflow](assets/diagrams/add-stand-flow.png)
+
+The workflow begins on the add-stand screen, uses available location context to help place a marker, saves a named stand, then refreshes the stand summary and map display.
+
+### Manage An Existing Stand
+
+![Manage stand workflow](assets/diagrams/edit-stand-management.png)
+
+From the stand view, the user can rename a stand, add a sit manually, or remove a stand. Each completed action refreshes the related metrics and views.
+
+## Technical Foundation
+
+Hunt Health is built with Kotlin, Jetpack Compose, Material 3, Google Maps SDK for Android, Google Play Services Location, Android Geofencing, Room SQLite, Kotlin Flow, and MVVM-style ViewModel state management.
+
+The app combines user-facing Compose screens with local data persistence and background Android components. The result is a workflow that remains useful when the main app screen is closed and when service is unavailable.
+
+![Hunt Health stand-health model](assets/diagrams/stand-health-model.svg)
+
+For deeper engineering notes, architecture, data-model design, and public-repository boundaries, visit the [README](README.md).
+
+## Future Direction
+
+The next iteration will build on the same offline-first and privacy-conscious foundation.
+
+### Near-Term Improvements
+
+- Add weather, wind, and seasonal notes to sit records.
+- Let users tune stand-health thresholds for their property and hunting season.
+- Add a user-controlled tracking preference so background sit assistance is always explicit.
+- Improve stand and sit review with season summaries, reports, and exportable data.
+- Continue refining the mobile experience through field feedback and usability testing.
+
+### Longer-Term Direction
+
+- Add optional, consent-based backup and restore.
+- Add terrain, property-boundary, and access-route planning layers.
+- Explore optional activity and duration context to distinguish a brief pass-through from a longer stay.
+- Add optional app-level biometric protection for a lost-device scenario.
+
+## Project Links
+
+- [Watch the Hunt Health demo](https://youtu.be/2bKjatSm8b8)
+- [View the project presentation](https://docs.google.com/presentation/d/1upWDbonxaYIPkegcAdXOaXrbEKFuFa2102kq0P2VXoU/edit?usp=sharing)
+- [Read the engineering overview](README.md)
